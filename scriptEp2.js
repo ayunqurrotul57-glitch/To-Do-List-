@@ -1,0 +1,102 @@
+let tasks = [];
+
+const saveData = () => {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+}
+
+const addTask = () => {
+    const taskInput = document.getElementById('taskInput');
+    const text = taskInput.value.trim();
+
+    if (text) {
+        tasks.push({ text: text, completed: false });
+        taskInput.value = "";
+        updateTasksList();
+        updateStats();
+        saveData();
+    }
+};
+
+const updateTasksList = () => {
+    const taskList = document.getElementById('task-list');
+    taskList.innerHTML = "";
+
+    tasks.forEach((task, index) => {
+        const listItem = document.createElement('li');
+
+        listItem.innerHTML = `
+        <div class="taskItem">
+            <div class="task ${task.completed ? 'completed' : ''}">
+                <input type="checkbox" ${task.completed ? "checked" : ""} />
+                <p>${task.text}</p>
+            </div>
+            <div class="icons">
+                <img src="./img/edit.png" onClick="editTask(${index})" />
+                <img src="./img/bin.png" onClick="deleteTask(${index})" />
+            </div>
+        </div>
+        `;
+        listItem.addEventListener('change', () => toggleTaskComplete(index));
+        taskList.append(listItem);
+    });
+};
+
+const toggleTaskComplete = (index) => {
+    tasks[index].completed = !tasks[index].completed;
+    updateTasksList();
+    updateStats();
+    saveData();
+};
+
+const deleteTask = (index) => {
+    tasks.splice(index, 1);
+    updateTasksList();
+    updateStats();
+    saveData();
+};
+
+const editTask = (index) => {
+    const taskInput = document.getElementById('taskInput');
+    taskInput.value = tasks[index].text;
+    tasks.splice(index, 1);
+    updateTasksList();
+    updateStats();
+    saveData();
+};
+
+const updateStats = () => {
+    const completedTasks = tasks.filter(task => task.completed).length;
+    const totalTasks = tasks.length;
+    const progress = totalTasks === 0 ? 0 : (completedTasks / totalTasks) * 100;
+    const progressBar = document.getElementById('progress');
+    
+    progressBar.style.width = `${progress}%`;
+
+    document.getElementById('numbers').innerText = `${completedTasks} / ${totalTasks}`;
+
+    if(totalTasks > 0 && completedTasks === totalTasks){
+        blastConfetti();
+    }
+};
+
+const blastConfetti = () => {
+    confetti({
+        particleCount: 150,
+        spread: 70,
+        origin: { y: 0.6 }
+    });
+}
+
+document.getElementById('newTask').addEventListener('click', function(e) {
+    e.preventDefault();
+    addTask();
+});
+
+window.addEventListener('load', () => {
+    const storedTasks = JSON.parse(localStorage.getItem('tasks'));
+    if (storedTasks) {
+        tasks = storedTasks;
+        updateTasksList();
+        updateStats();
+    }
+});
